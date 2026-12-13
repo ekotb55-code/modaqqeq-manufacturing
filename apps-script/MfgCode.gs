@@ -45,7 +45,9 @@ function doPost(e) {
     if (API_FNS.indexOf(req.fn) < 0) throw new Error('طلب مش معروف.');
     out = { ok: true, data: globalThis[req.fn].apply(null, req.args || []) };
   } catch (err) {
-    out = { ok: false, error: String((err && err.message) || err) };
+    var msg = String((err && err.message) || err);
+    if (/[A-Za-z]{3,}/.test(msg)) msg = 'حصلت مشكلة في الاتصال بالسيستم. جرّب تاني، ولو اتكررت كلّم الدعم الفني.';
+    out = { ok: false, error: msg };
   }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -615,9 +617,16 @@ function mfg_state(pin) {
   var idList = Object.keys(ids);
   var stock = {};
   idList.forEach(function (id) { stock[id] = { raw: 0, hall: 0, inter: 0, fin: 0 }; });
-  // دفعات صغيرة علشان طول الرابط
-  for (var i = 0; i < idList.length; i += 60) {
-    var part = idList.slice(i, i + 60).join(',');
+  // دفعات صغيرة علشان طول الرابط (جوجل بيرفض الروابط الطويلة)
+  var chunks = [], cur = [], len = 0;
+  idList.forEach(function (id) {
+    var l = encodeURIComponent(id).length + 3;
+    if (cur.length && len + l > 1200) { chunks.push(cur); cur = []; len = 0; }
+    cur.push(id); len += l;
+  });
+  if (cur.length) chunks.push(cur);
+  for (var i = 0; i < chunks.length; i++) {
+    var part = chunks[i].join(',');
     var a = pos_('get', '/api/warehouse-transfers/stocks?fromWarehouseId=' + encodeURIComponent(wh.raw) + '&toWarehouseId=' + encodeURIComponent(wh.hall) + '&itemIds=' + encodeURIComponent(part)).stocks || {};
     var b = pos_('get', '/api/warehouse-transfers/stocks?fromWarehouseId=' + encodeURIComponent(wh.inter) + '&toWarehouseId=' + encodeURIComponent(wh.fin) + '&itemIds=' + encodeURIComponent(part)).stocks || {};
     Object.keys(a).forEach(function (id) { if (stock[id]) { stock[id].raw = Number(a[id].fromStock) || 0; stock[id].hall = Number(a[id].toStock) || 0; } });
