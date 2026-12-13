@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مدقق للتصنيع</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f2a5f">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0f2a5f; --blue:#1d4ed8; --blue-2:#3b82f6; --sky:#e8f0ff;
+  --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f4f7fb; --card:#fff;
+  --green:#15803d; --green-bg:#dcfce7; --amber:#b45309; --amber-bg:#fef3c7;
+  --red:#b91c1c; --red-bg:#fee2e2; --gray-bg:#f1f5f9;
+  --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:'Cairo',Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+button,input,select,textarea{font-family:inherit;font-size:inherit}
+.hidden{display:none!important}
+
+/* ===== الهيدر ===== */
+header{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;padding:10px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:20;box-shadow:0 2px 10px rgba(15,42,95,.25)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{height:40px;width:auto;background:#fff;border-radius:8px;padding:3px}
+.brand .txtlogo{background:#fff;color:var(--navy);font-weight:800;border-radius:8px;padding:4px 10px;font-size:18px}
+.brand h1{margin:0;font-size:19px;font-weight:800;line-height:1.2}
+.brand small{display:block;font-weight:400;opacity:.85;font-size:12px}
+nav{display:flex;gap:4px;margin-inline-start:18px;flex-wrap:wrap}
+nav button{background:transparent;border:0;color:#dbe6ff;padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:600}
+nav button:hover{background:rgba(255,255,255,.12);color:#fff}
+nav button.active{background:#fff;color:var(--navy)}
+.hdr-end{margin-inline-start:auto;display:flex;align-items:center;gap:10px;font-size:13px}
+.hdr-end .who{opacity:.9}
+.icon-btn{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;font-weight:600}
+.icon-btn:hover{background:rgba(255,255,255,.28)}
+
+main{padding:18px 20px 60px;max-width:1300px;margin:0 auto}
+.banner{background:var(--amber-bg);color:var(--amber);border:1px solid #fcd34d;border-radius:var(--r);padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.banner button{margin-inline-start:auto}
+
+/* ===== عناصر عامة ===== */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.toolbar h2{margin:0;font-size:20px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--blue-2)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--navy)}
+.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.btn.danger{color:var(--red);border-color:#fecaca}
+.btn.danger:hover{background:var(--red-bg)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+input[type=text],input[type=number],input[type=date],input[type=password],select,textarea{border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;background:#fff;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:var(--blue-2)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+label.f > *{color:var(--ink);font-weight:400;font-size:15px}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:embed;display:inline-block}
+.warn-ico{color:var(--amber);font-weight:700;cursor:help}
+
+table.t{width:100%;border-collapse:collapse;background:#fff}
+table.t th{background:var(--gray-bg);text-align:right;font-size:13px;color:#334155;padding:9px 10px;border-bottom:1px solid var(--line);position:sticky;top:0}
+table.t td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t tr.click{cursor:pointer}
+table.t tr.click:hover td{background:#f8fbff}
+table.t tr.bad td{background:var(--red-bg)}
+table.t tr.sec td{background:var(--sky);font-weight:700;color:var(--navy)}
+.tbl-wrap{border:1px solid var(--line);border-radius:var(--r);overflow:auto;max-height:68vh}
+
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.st-جديد{background:var(--sky);color:var(--blue)}
+.st-تم-الصرف{background:var(--amber-bg);color:var(--amber)}
+.st-تم-الإنتاج{background:var(--green-bg);color:var(--green)}
+.st-ملغي{background:var(--gray-bg);color:var(--muted)}
+.tp{font-size:12px;color:var(--muted)}
+
+.grid2{display:grid;grid-template-columns:330px 1fr;gap:16px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr} nav{margin:0}}
+.list{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.list .it{padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.list .it:hover{background:#f8fbff}
+.list .it.active{background:var(--sky);border-inline-start:4px solid var(--blue)}
+.list .it .tp{display:block}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.kpis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;min-width:140px;cursor:pointer}
+.kpi b{display:block;font-size:24px}
+.kpi.active{border-color:var(--blue);box-shadow:0 0 0 2px #bfdbfe}
+.section-title{font-weight:800;color:var(--navy);margin:18px 0 8px;font-size:16px}
+
+/* ===== النوافذ ===== */
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:40px 12px;overflow:auto}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:560px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal.wide{max-width:1000px}
+.modal h3{margin:0 0 14px;font-size:19px;color:var(--navy)}
+.modal .actions{display:flex;gap:10px;justify-content:flex-start;margin-top:18px;flex-wrap:wrap}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid .full{grid-column:1/-1}
+
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.25);max-width:90vw}
+.toast.err{background:var(--red)}
+.toast.ok{background:var(--green)}
+#loading{position:fixed;inset:0;background:rgba(244,247,251,.75);z-index:80;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-weight:700;color:var(--navy)}
+.spin{width:42px;height:42px;border:4px solid #c7d7fe;border-top-color:var(--blue);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ===== الطباعة ===== */
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff}
+  body.printing header, body.printing main, body.printing .modal-bg, body.printing #toast{display:none!important}
+  body.printing #printArea{display:block}
+  .tbl-wrap{max-height:none;overflow:visible;border:0}
+  table.t th{position:static}
+}
+.p-head{display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--navy);padding-bottom:10px;margin-bottom:12px}
+.p-head img{height:60px}
+.p-head .txtlogo{font-size:26px;font-weight:800;color:var(--navy);border:2px solid var(--navy);border-radius:10px;padding:4px 14px}
+.p-head h2{margin:0;font-size:22px}
+.p-head .meta{margin-inline-start:auto;text-align:left;font-size:13px;color:#334155}
+.p-foot{margin-top:24px;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+.sign{display:flex;gap:40px;margin-top:40px}
+.sign div{flex:1;border-top:1px dashed #94a3b8;padding-top:6px;text-align:center;font-size:13px}
+#printArea table.t td,#printArea table.t th{border:1px solid #cbd5e1;padding:6px 8px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand" id="brand"></div>
+  <nav id="nav">
+    <button data-v="orders" class="active">أوامر التصنيع</button>
+    <button data-v="recipes">الريسبي</button>
+    <button data-v="items">الأصناف</button>
+    <button data-v="reports">التقارير</button>
+    <button data-v="settings">الإعدادات</button>
+  </nav>
+  <div class="hdr-end">
+    <span class="who" id="who"></span>
+    <span class="muted" style="color:#c7d7fe" id="lastSync"></span>
+    <button class="icon-btn" id="btnRefresh" title="تحديث البيانات">⟳ تحديث</button>
+  </div>
+</header>
+
+<main id="app"></main>
+<div id="printArea"></div>
+<div id="toast"></div>
+<div id="loading" class="hidden"><div class="spin"></div><div id="loadingMsg">جاري التحميل…</div></div>
+
+<datalist id="dl-all"></datalist>
+<datalist id="dl-products"></datalist>
+<datalist id="dl-units"></datalist>
+
+<script>
+/* ===================== الحالة ===================== */
+const S = {
+  data: null, view: 'orders', loadedAt: 0,
+  user: localStorage.getItem('mfg_user') || '',
+  pin: localStorage.getItem('mfg_pin') || '',
+  ordersFilter: 'جديد', ordersSearch: '', selRecipe: null, recipeFilter: '', recipeSearch: '',
+  itemsSearch: '', itemsType: '',
+};
+let IDX = {};   // code -> item
+let REC = {};   // code -> {out, rows:[{c,q,un}]}
+
+/* ===================== أدوات ===================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+function fmt(n){
+  n = Number(n) || 0;
+  if (n === 0) return '<span class="num">0</span>';
+  const a = Math.abs(n);
+  if (a < 0.001) return '<span class="num">' + n.toPrecision(3) + '</span> <span class="warn-ico" title="كمية صغيرة جدًا — راجع الريسبي أو وحدة القياس">⚠</span>';
+  return '<span class="num">' + n.toLocaleString('en-US', {maximumFractionDigits: 3}) + '</span>';
+}
+const r3 = n => Math.round((Number(n) || 0) * 1000) / 1000;
+function toNum(v){
+  const s = String(v == null ? '' : v).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').replace(/,/g,'');
+  const n = parseFloat(s); return isNaN(n) ? NaN : n;
+}
+function toast(msg, kind){
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.textContent = msg;
+  $('#toast').appendChild(el);
+  setTimeout(() => el.remove(), kind === 'err' ? 6000 : 3000);
+}
+function loading(on, msg){ $('#loading').classList.toggle('hidden', !on); $('#loadingMsg').textContent = msg || 'جاري التحميل…'; }
+function arabicErr(e){
+  const m = (e && (e.message || e)) + '';
+  if (/[؀-ۿ]/.test(m)) return m.replace(/^Error:\s*/,'').replace(/^Exception:\s*/,'');
+  if (/network|failed to fetch|timeout|NetworkError/i.test(m)) return 'مفيش اتصال بالإنترنت أو الاتصال ضعيف. جرّب تاني.';
+  if (/authoriz|permission|access/i.test(m)) return 'مفيش صلاحية. اتأكد إنك فاتح الرابط الصح.';
+  return 'حصلت مشكلة غير متوقعة. جرّب تاني، ولو اتكررت كلّم الدعم الفني.';
+}
+const API_URL = 'https://script.google.com/macros/s/AKfycbzZR8QUmFH1jz_VllDccPBN9zrzXqhe2eZqQOLExwSSDSTW8bx2pZYCAh32yLeVI0y-/exec';
+const LOGO = 'icons/logo.png';
+async function run(fn, ...args){
+  let r, j;
+  try {
+    r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args: [S.pin, ...args] }) });
+  } catch (e) { throw new Error('مفيش اتصال بالإنترنت أو الاتصال ضعيف. جرّب تاني.'); }
+  try { j = await r.json(); } catch (e) { throw new Error('السيرفر مش بيرد دلوقتي. جرّب تاني بعد شوية.'); }
+  if (!j || !j.ok) throw new Error(arabicErr((j && j.error) || ''));
+  return j.data;
+}
+function itemName(code){ const i = IDX[code]; return i ? i.name : ('صنف ' + code + ' (مش موجود)'); }
+function itemUnit(code){ const i = IDX[code]; return i ? i.unit : ''; }
+function optLabel(it){ return it.name + ' — ' + it.code; }
+function parseCode(v){
+  v = String(v || '').trim();
+  const m = v.match(/—\s*(\d+)\s*$/);
+  if (m && IDX[+m[1]]) return +m[1];
+  if (/^\d+$/.test(v) && IDX[+v]) return +v;
+  const hit = S.data.items.find(i => i.name === v);
+  return hit ? hit.code : null;
+}
+
+/* ===================== فك الريسبي ===================== */
+/** lines: [{code, qty}] → {inter: {code:qty}, raw: {code:qty}, rawDirect, rawVia, missing:[...], noRecipe:[...]} */
+function explode(lines){
+  const inter = {}, raw = {}, rawDirect = {}, rawVia = {}, missing = [], noRecipe = [];
+  function walk(code, qty, depth, path){
+    const r = REC[code];
+    if (depth > 20) { missing.push('الريسبي متداخلة أكتر من اللازم عند ' + itemName(code)); return; }
+    r.rows.forEach(row => {
+      const need = qty * row.q / r.out;
+      if (row.c == null) { missing.push('«' + row.un + '» في ريسبي ' + itemName(code) + ' مش مربوطة بصنف'); return; }
+      if (path.indexOf(row.c) >= 0) { missing.push('دايرة في الريسبي عند ' + itemName(row.c)); return; }
+      if (REC[row.c]) {
+        inter[row.c] = (inter[row.c] || 0) + need;
+        walk(row.c, need, depth + 1, path.concat(row.c));
+      } else {
+        raw[row.c] = (raw[row.c] || 0) + need;
+        if (depth === 0) rawDirect[row.c] = (rawDirect[row.c] || 0) + need;
+        else rawVia[row.c] = (rawVia[row.c] || 0) + need;
+      }
+    });
+  }
+  lines.forEach(l => {
+    if (!l.code || !(l.qty > 0)) return;
+    if (!REC[l.code]) { noRecipe.push(itemName(l.code)); return; }
+    walk(l.code, l.qty, 0, [l.code]);
+  });
+  return { inter, raw, rawDirect, rawVia, missing: [...new Set(missing)], noRecipe };
+}
+/** صفوف الصرف من نتيجة الفك */
+function issueRowsFrom(ex){
+  const out = [];
+  Object.keys(ex.inter).forEach(c => out.push({ code: +c, kind: 'منتج وسيط', calc: ex.inter[c] }));
+  Object.keys(ex.raw).forEach(c => out.push({ code: +c, kind: 'خامة', calc: ex.raw[c] }));
+  return out;
+}
+const TYPE_ORDER = {'خامات':1, 'مواد تعبئة و تغليف':2, 'منتجات وسيطة':3, 'منتج نهائي':4};
+function sortByTypeName(a, b){
+  const ta = TYPE_ORDER[(IDX[a.code]||{}).type] || 9, tb = TYPE_ORDER[(IDX[b.code]||{}).type] || 9;
+  return ta - tb || itemName(a.code).localeCompare(itemName(b.code), 'ar');
+}
+
+/* ===================== التحميل ===================== */
+function index(){
+  IDX = {}; REC = {};
+  S.data.items.forEach(i => IDX[i.code] = i);
+  S.data.bom.forEach(b => {
+    const r = REC[b.p] = REC[b.p] || { out: b.out, rows: [] };
+    r.rows.push({ c: b.c, q: b.q, un: b.un });
+  });
+  const all = S.data.items.slice().sort((a,b) => a.name.localeCompare(b.name,'ar'));
+  $('#dl-all').innerHTML = all.map(i => '<option value="' + esc(optLabel(i)) + '">').join('');
+  $('#dl-products').innerHTML = all.filter(i => REC[i.code]).map(i => '<option value="' + esc(optLabel(i)) + '">').join('');
+  const units = [...new Set(S.data.items.map(i => i.unit).filter(Boolean))];
+  $('#dl-units').innerHTML = units.map(u => '<option value="' + esc(u) + '">').join('');
+}
+function unmatchedNames(){
+  const s = {};
+  S.data.bom.forEach(b => { if (b.c == null && b.un) s[b.un] = (s[b.un] || 0) + 1; });
+  return s;
+}
+async function load(silent){
+  if (!silent) loading(true);
+  try {
+    S.data = await run('api_load');
+    S.loadedAt = Date.now();
+    index();
+    renderHeader();
+    render();
+  } catch (e) {
+    if (/الرقم السري/.test(e.message)) { askPin(); }
+    else { toast(e.message, 'err'); if (!S.data) $('#app').innerHTML = '<div class="empty">' + esc(e.message) + '<br><br><button class="btn primary" onclick="load()">جرّب تاني</button></div>'; }
+  } finally { loading(false); }
+}
+function renderHeader(){
+  const d = S.data;
+  $('#brand').innerHTML = '<img src="' + LOGO + '" alt="مدقق">' +
+    '<h1>مدقق للتصنيع<small>' + esc(d.factory) + '</small></h1>';
+  $('#who').textContent = S.user ? ('👤 ' + S.user) : '';
+  const t = new Date(S.loadedAt);
+  $('#lastSync').textContent = 'آخر تحديث ' + t.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'});
+}
+
+/* ===================== التنقل ===================== */
+$('#nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.view = b.dataset.v;
+  document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('active', x === b));
+  render();
+});
+$('#btnRefresh').onclick = () => load();
+window.addEventListener('focus', () => { if (S.data && Date.now() - S.loadedAt > 120000 && !document.querySelector('.modal-bg')) load(true); });
+
+function render(){
+  if (!S.data) return;
+  const um = Object.keys(unmatchedNames());
+  const banner = um.length ? '<div class="banner">⚠ في ' + um.length + ' اسم في الريسبي مش مربوط بصنف، والحسابات مش هتبقى كاملة لحد ما يتربطوا.<button class="btn sm" onclick="openUnmatched()">اربطهم دلوقتي</button></div>' : '';
+  const v = { orders: viewOrders, recipes: viewRecipes, items: viewItems, reports: viewReports, settings: viewSettings }[S.view];
+  $('#app').innerHTML = banner + v();
+  if (S.view === 'recipes') afterRecipes();
+}
+
+/* ===================== النوافذ ===================== */
+function modal(html, cls){
+  closeModal();
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg';
+  bg.innerHTML = '<div class="modal ' + (cls || '') + '">' + html + '</div>';
+  document.body.appendChild(bg);
+  const f = bg.querySelector('input:not([type=hidden]),select');
+  if (f) setTimeout(() => f.focus(), 50);
+  return bg;
+}
+function closeModal(){ document.querySelectorAll('.modal-bg').forEach(m => m.remove()); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function askName(cb){
+  const bg = modal('<h3>أهلًا بيك 👋</h3><p class="muted">اكتب اسمك علشان يتسجل مين عمل كل أمر.</p>' +
+    '<label class="f">الاسم<input type="text" id="nm" value="' + esc(S.user) + '"></label>' +
+    '<div class="actions"><button class="btn primary" id="ok">حفظ</button></div>');
+  bg.querySelector('#ok').onclick = () => {
+    const v = bg.querySelector('#nm').value.trim();
+    if (!v) return toast('اكتب اسمك الأول.', 'err');
+    S.user = v; localStorage.setItem('mfg_user', v); closeModal(); if (cb) cb(); else renderHeader();
+  };
+}
+function askPin(){
+  const bg = modal('<h3>الرقم السري</h3><p class="muted">التطبيق محمي برقم سري. اطلبه من المسؤول.</p>' +
+    '<label class="f">الرقم السري<input type="password" id="pn" inputmode="numeric"></label>' +
+    '<div class="actions"><button class="btn primary" id="ok">دخول</button></div>');
+  const go = () => { S.pin = bg.querySelector('#pn').value.trim(); localStorage.setItem('mfg_pin', S.pin); closeModal(); load(); };
+  bg.querySelector('#ok').onclick = go;
+  bg.querySelector('#pn').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+
+/* ===================== أوامر التصنيع ===================== */
+function orderSummary(o){
+  const parts = o.lines.map(l => itemName(l.code) + ' × ' + r3(l.qty));
+  return parts.length > 2 ? parts.slice(0,2).join('، ') + ' و' + (parts.length - 2) + ' كمان' : parts.join('، ');
+}
+function viewOrders(){
+  const os = S.data.orders.slice().sort((a,b) => (b.date + b.created).localeCompare(a.date + a.created));
+  const counts = {}; S.data.statuses.forEach(s => counts[s] = 0);
+  os.forEach(o => counts[o.status] = (counts[o.status] || 0) + 1);
+  const q = S.ordersSearch.trim();
+  const list = os.filter(o => (S.ordersFilter === 'الكل' || o.status === S.ordersFilter) &&
+    (!q || o.id.includes(q) || orderSummary(o).includes(q) || (o.note||'').includes(q)));
+  const kp = ['جديد','تم الصرف','تم الإنتاج','ملغي','الكل'].map(s =>
+    '<div class="kpi ' + (S.ordersFilter === s ? 'active' : '') + '" onclick="S.ordersFilter=\'' + s + '\';render()"><span class="muted">' + s + '</span><b>' + (s === 'الكل' ? os.length : (counts[s]||0)) + '</b></div>').join('');
+  return '<div class="toolbar"><h2>أوامر التصنيع</h2><span class="grow"></span>' +
+    '<input type="text" placeholder="🔍 بحث برقم الأمر أو المنتج" value="' + esc(S.ordersSearch) + '" oninput="S.ordersSearch=this.value;clearTimeout(window._t);window._t=setTimeout(()=>{render();const i=document.querySelector(\'.toolbar input\');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)" style="width:260px">' +
+    '<button class="btn primary" onclick="editOrder()">＋ أمر تصنيع جديد</button></div>' +
+    '<div class="kpis">' + kp + '</div>' +
+    (list.length ? '<div class="tbl-wrap"><table class="t"><thead><tr><th>رقم الأمر</th><th>التاريخ</th><th>المنتجات</th><th>الحالة</th><th>بواسطة</th></tr></thead><tbody>' +
+      list.map(o => '<tr class="click" onclick="openOrder(\'' + esc(o.id) + '\')"><td><b>' + esc(o.id) + '</b></td><td>' + esc(o.date) + '</td><td>' + esc(orderSummary(o)) + (o.note ? '<div class="tp">' + esc(o.note) + '</div>' : '') + '</td><td><span class="badge st-' + o.status.replace(/ /g,'-') + '">' + esc(o.status) + '</span></td><td class="tp">' + esc(o.editedBy || o.by) + '</td></tr>').join('') +
+      '</tbody></table></div>' : '<div class="card empty">مفيش أوامر هنا.</div>');
+}
+function getOrder(id){ return S.data.orders.find(o => o.id === id); }
+
+function reqTable(rows, opts){
+  opts = opts || {};
+  rows = rows.slice().sort(sortByTypeName);
+  const inter = rows.filter(r => r.kind === 'منتج وسيط');
+  const raws = rows.filter(r => r.kind !== 'منتج وسيط');
+  const hasActual = opts.actual;
+  const head = '<tr><th style="width:44px">#</th><th>الصنف</th><th>الوحدة</th><th>المطلوب</th>' + (hasActual ? '<th>المصروف فعلًا</th><th>الفرق</th>' : '') + '</tr>';
+  let n = 0;
+  function line(r){
+    n++;
+    const diff = hasActual ? r3(r.actual - r.calc) : 0;
+    return '<tr><td class="tp">' + n + '</td><td>' + esc(itemName(r.code)) + ' <span class="tp">(' + r.code + ')</span></td><td>' + esc(itemUnit(r.code)) + '</td><td>' + fmt(r.calc) + '</td>' +
+      (hasActual ? '<td>' + fmt(r.actual) + '</td><td style="color:' + (diff > 0 ? 'var(--red)' : diff < 0 ? 'var(--green)' : 'inherit') + '">' + (diff ? fmt(diff) : '—') + '</td>' : '') + '</tr>';
+  }
+  const cols = hasActual ? 6 : 4;
+  let body = '';
+  const groups = {};
+  raws.forEach(r => { const t = (IDX[r.code]||{}).type || 'أخرى'; (groups[t] = groups[t] || []).push(r); });
+  Object.keys(groups).sort((a,b) => (TYPE_ORDER[a]||9) - (TYPE_ORDER[b]||9)).forEach(t => {
+    body += '<tr class="sec"><td colspan="' + cols + '">' + esc(t === 'منتجات وسيطة' || t === 'منتج نهائي' ? t + ' (مالهاش ريسبي — بتتصرف كخامة)' : t) + '</td></tr>' + groups[t].map(line).join('');
+  });
+  if (inter.length && !opts.hideInter) body += '<tr class="sec"><td colspan="' + cols + '">منتجات وسيطة لازم تتحضر (معلومة — خاماتها محسوبة فوق)</td></tr>' + inter.map(line).join('');
+  return '<div class="tbl-wrap" style="max-height:none"><table class="t"><thead>' + head + '</thead><tbody>' + (body || '<tr><td colspan="' + cols + '" class="empty">مفيش احتياجات.</td></tr>') + '</tbody></table></div>';
+}
+function warnBox(ex){
+  const w = [];
+  ex.noRecipe.forEach(n => w.push('«' + n + '» مالوش ريسبي.'));
+  ex.missing.forEach(m => w.push(m));
+  return w.length ? '<div class="banner" style="display:block">⚠ ' + w.map(esc).join('<br>⚠ ') + '</div>' : '';
+}
+
+function openOrder(id){
+  const o = getOrder(id); if (!o) return toast('الأمر ده مش موجود. اضغط تحديث.', 'err');
+  const lines = '<table class="t"><thead><tr><th>المنتج</th><th>الكمية المطلوبة</th><th>الكمية المنتجة</th></tr></thead><tbody>' +
+    o.lines.map(l => '<tr><td>' + esc(itemName(l.code)) + '</td><td>' + fmt(l.qty) + ' ' + esc(itemUnit(l.code)) + '</td><td>' + (l.made == null ? '—' : fmt(l.made)) + '</td></tr>').join('') + '</tbody></table>';
+  let acts = '<button class="btn" onclick="printOrder(\'' + esc(id) + '\')">🖨 طباعة إذن الصرف</button>';
+  if (o.status === 'جديد') acts = '<button class="btn primary" onclick="startIssue(\'' + esc(id) + '\')">صرف الخامات</button><button class="btn" onclick="editOrder(\'' + esc(id) + '\')">✎ تعديل</button>' + acts + '<button class="btn danger" onclick="cancelOrder(\'' + esc(id) + '\')">إلغاء الأمر</button>';
+  if (o.status === 'تم الصرف') acts = '<button class="btn green" onclick="startProduce(\'' + esc(id) + '\')">تسجيل الإنتاج</button>' + acts + '<button class="btn danger" onclick="cancelOrder(\'' + esc(id) + '\')">إلغاء الأمر</button>';
+  const bg = modal('<h3>أمر تصنيع رقم ' + esc(o.id) + ' <span class="badge st-' + o.status.replace(/ /g,'-') + '">' + esc(o.status) + '</span></h3>' +
+    '<div class="row muted" style="margin-bottom:10px">📅 ' + esc(o.date) + ' · أنشأه ' + esc(o.by) + (o.editedBy ? ' · آخر تعديل ' + esc(o.editedBy) : '') + '</div>' +
+    (o.note ? '<p>' + esc(o.note) + '</p>' : '') + lines +
+    '<div class="section-title">الخامات</div><div id="reqBox"><div class="empty">جاري الحساب…</div></div>' +
+    '<div class="actions">' + acts + '<button class="btn" onclick="closeModal()">إغلاق</button></div>', 'wide');
+  orderReq(o).then(r => { const b = bg.querySelector('#reqBox'); if (b) b.innerHTML = r.html; });
+}
+/** الاحتياجات: لو الأمر اتصرف بنجيب اللقطة المحفوظة، غير كده نحسب من الريسبي الحالية */
+async function orderReq(o){
+  if (o.status === 'تم الصرف' || o.status === 'تم الإنتاج') {
+    try {
+      const got = await run('api_getIssues', [o.id]);
+      const rows = got[o.id] || [];
+      return { rows, actual: true, html: reqTable(rows, { actual: true }) };
+    } catch (e) { return { rows: [], html: '<div class="banner">' + esc(e.message) + '</div>' }; }
+  }
+  const ex = explode(o.lines);
+  const rows = issueRowsFrom(ex);
+  return { rows, ex, html: warnBox(ex) + reqTable(rows) };
+}
+
+function editOrder(id){
+  if (!S.user) return askName(() => editOrder(id));
+  const o = id ? getOrder(id) : { id: '', date: todayStr(), note: '', lines: [{ code: null, qty: '' }] };
+  const bg = modal('<h3>' + (id ? 'تعديل أمر ' + esc(id) : 'أمر تصنيع جديد') + '</h3>' +
+    '<div class="form-grid"><label class="f">التاريخ<input type="date" id="o-date" value="' + esc(o.date) + '"></label>' +
+    '<label class="f">ملاحظات<input type="text" id="o-note" value="' + esc(o.note) + '"></label></div>' +
+    '<div class="section-title">المنتجات</div><table class="t" id="o-lines"><thead><tr><th>المنتج</th><th style="width:160px">الكمية</th><th style="width:70px">الوحدة</th><th style="width:50px"></th></tr></thead><tbody></tbody></table>' +
+    '<button class="btn sm" style="margin-top:8px" id="o-add">＋ منتج تاني</button>' +
+    '<div class="section-title">الخامات المطلوبة (بتتحسب وإنت بتكتب)</div><div id="o-prev"></div>' +
+    '<div class="actions"><button class="btn primary" id="o-save">حفظ الأمر</button><button class="btn" onclick="closeModal()">إلغاء</button></div>', 'wide');
+  const tb = bg.querySelector('#o-lines tbody');
+  function addLine(l){
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td><input type="text" list="dl-products" class="pl" style="width:100%" placeholder="اكتب اسم المنتج واختار" value="' + (l.code ? esc(optLabel(IDX[l.code] || {name: itemName(l.code), code: l.code})) : '') + '"></td>' +
+      '<td><input type="number" class="ql" min="0" step="any" style="width:100%" value="' + (l.qty === '' ? '' : esc(l.qty)) + '"></td><td class="ul">' + esc(l.code ? itemUnit(l.code) : '') + '</td>' +
+      '<td><button class="btn sm danger" title="شيل">✕</button></td>';
+    tr.querySelector('button').onclick = () => { tr.remove(); prev(); };
+    tr.querySelectorAll('input').forEach(i => i.addEventListener('input', prev));
+    tb.appendChild(tr);
+  }
+  function read(){
+    return [...tb.querySelectorAll('tr')].map(tr => {
+      const code = parseCode(tr.querySelector('.pl').value);
+      tr.querySelector('.ul').textContent = code ? itemUnit(code) : '';
+      tr.querySelector('.pl').style.borderColor = tr.querySelector('.pl').value && !code ? 'var(--red)' : '';
+      return { code, qty: toNum(tr.querySelector('.ql').value), raw: tr.querySelector('.pl').value };
+    });
+  }
+  function prev(){
+    const ls = read().filter(l => l.code && l.qty > 0);
+    const ex = explode(ls);
+    bg.querySelector('#o-prev').innerHTML = ls.length ? warnBox(ex) + reqTable(issueRowsFrom(ex)) : '<div class="muted">اختار منتج واكتب الكمية.</div>';
+  }
+  o.lines.forEach(addLine);
+  bg.querySelector('#o-add').onclick = () => { addLine({ code: null, qty: '' }); tb.lastChild.querySelector('input').focus(); };
+  prev();
+  bg.querySelector('#o-save').onclick = async () => {
+    const ls = read();
+    if (ls.some(l => l.raw && !l.code)) return toast('في منتج مش موجود في القايمة. اختاره من الاقتراحات.', 'err');
+    const good = ls.filter(l => l.code);
+    if (!good.length) return toast('ضيف منتج واحد على الأقل.', 'err');
+    if (good.some(l => !(l.qty > 0))) return toast('اكتب كمية أكبر من صفر لكل منتج.', 'err');
+    const noRec = good.filter(l => !REC[l.code]);
+    if (noRec.length) return toast('«' + itemName(noRec[0].code) + '» مالوش ريسبي. اعمله ريسبي الأول.', 'err');
+    const date = bg.querySelector('#o-date').value;
+    if (!date) return toast('اختار التاريخ.', 'err');
+    loading(true, 'جاري الحفظ…');
+    try {
+      const r = await run('api_saveOrder', { id: o.id, ver: o.ver, date, note: bg.querySelector('#o-note').value, lines: good.map(l => ({ code: l.code, qty: l.qty })) }, S.user);
+      closeModal(); toast('تم حفظ أمر رقم ' + r.id, 'ok');
+      await load(true); openOrder(r.id);
+    } catch (e) { toast(e.message, 'err'); } finally { loading(false); }
+  };
+}
+
+async function startIssue(id){
+  if (!S.user) return askName(() => startIssue(id));
+  const o = getOrder(id);
+  const ex = explode(o.lines);
+  if (ex.missing.length || ex.noRecipe.length) {
+    if (!confirm('في مشاكل في الريسبي (أسامي مش مربوطة أو منتج من غير ريسبي)، فالصرف مش هيبقى كامل. تكمل برضه؟')) return;
+  }
+  const rows = issueRowsFrom(ex).sort(sortByTypeName);
+  const raws = rows.filter(r => r.kind !== 'منتج وسيط');
+  const bg = modal('<h3>صرف خامات أمر ' + esc(id) + '</h3><p class="muted">الكمية المصروفة متعبية بالمطلوب. غيّر أي رقم لو اتصرف أكتر أو أقل.</p>' +
+    '<div class="tbl-wrap"><table class="t"><thead><tr><th>الصنف</th><th>الوحدة</th><th>المطلوب</th><th style="width:170px">المصروف فعلًا</th></tr></thead><tbody>' +
+    raws.map((r, i) => '<tr><td>' + esc(itemName(r.code)) + '</td><td>' + esc(itemUnit(r.code)) + '</td><td>' + fmt(r.calc) + '</td><td><input type="number" step="any" min="0" data-i="' + i + '" value="' + r3(r.calc) + '" style="width:100%"></td></tr>').join('') +
+    '</tbody></table></div><div class="actions"><button class="btn primary" id="go">تأكيد الصرف</button><button class="btn" onclick="openOrder(\'' + esc(id) + '\')">رجوع</button></div>', 'wide');
+  bg.querySelector('#go').onclick = async () => {
+    const vals = [...bg.querySelectorAll('input[data-i]')].map(i => toNum(i.value));
+    if (vals.some(v => isNaN(v) || v < 0)) return toast('في كمية مصروفة مش مكتوبة صح.', 'err');
+    const payload = raws.map((r, i) => ({ code: r.code, kind: r.kind, calc: r.calc, actual: vals[i] }))
+      .concat(rows.filter(r => r.kind === 'منتج وسيط').map(r => ({ code: r.code, kind: r.kind, calc: r.calc, actual: r.calc })));
+    loading(true, 'جاري الحفظ…');
+    try {
+      await run('api_issueOrder', id, o.ver, payload, S.user);
+      closeModal(); toast('تم صرف الخامات ✔', 'ok');
+      await load(true); openOrder(id);
+    } catch (e) { toast(e.message, 'err'); } finally { loading(false); }
+  };
+}
+function startProduce(id){
+  if (!S.user) return askName(() => startProduce(id));
+  const o = getOrder(id);
+  const bg = modal('<h3>تسجيل إنتاج أمر ' + esc(id) + '</h3>' +
+    '<table class="t"><thead><tr><th>المنتج</th><th>المطلوب</th><th style="width:170px">اللي اتنتج فعلًا</th></tr></thead><tbody>' +
+    o.lines.map(l => '<tr><td>' + esc(itemName(l.code)) + '</td><td>' + fmt(l.qty) + ' ' + esc(itemUnit(l.code)) + '</td><td><input type="number" step="any" min="0" data-c="' + l.code + '" value="' + r3(l.qty) + '" style="width:100%"></td></tr>').join('') +
+    '</tbody></table><div class="actions"><button class="btn green" id="go">حفظ الإنتاج</button><button class="btn" onclick="openOrder(\'' + esc(id) + '\')">رجوع</button></div>');
+  bg.querySelector('#go').onclick = async () => {
+    const made = {};
+    let bad = false;
+    bg.querySelectorAll('input[data-c]').forEach(i => { const v = toNum(i.value); if (isNaN(v) || v < 0) bad = true; made[i.dataset.c] = v; });
+    if (bad) return toast('اكتب الكمية المنتجة صح لكل منتج.', 'err');
+    loading(true, 'جاري الحفظ…');
+    try {
+      await run('api_produceOrder', id, o.ver, made, S.user);
+      closeModal(); toast('تم تسجيل الإنتاج ✔', 'ok');
+      await load(true);
+    } catch (e) { toast(e.message, 'err'); } finally { loading(false); }
+  };
+}
+async function cancelOrder(id){
+  if (!S.user) return askName(() => cancelOrder(id));
+  if (!confirm('متأكد إنك عايز تلغي أمر رقم ' + id + '؟')) return;
+  const o = getOrder(id);
+  loading(true, 'جاري الإلغاء…');
+  try { await run('api_cancelOrder', id, o.ver, S.user); closeModal(); toast('تم إلغاء الأمر', 'ok'); await load(true); }
+  catch (e) { toast(e.message, 'err'); } finally { loading(false); }
+}
+
+/* ===================== الطباعة ===================== */
+function printHead(title, meta){
+  const d = S.data;
+  return '<div class="p-head"><img src="' + LOGO + '" alt="مدقق">' +
+    '<div><h2>' + esc(title) + '</h2><div class="muted">' + esc(d.factory) + '</div></div><div class="meta">' + meta + '</div></div>';
+}
+function printFoot(){
+  return '<div class="p-foot"><span>مدقق — modaqqeq.com</span><span>طُبع ' + new Date().toLocaleString('ar-EG') + (S.user ? ' · بواسطة ' + esc(S.user) : '') + '</span></div>';
+}
+function doPrint(html){
+  $('#printArea').innerHTML = html;
+  document.body.classList.add('printing');
+  const imgs = [...$('#printArea').querySelectorAll('img')];
+  Promise.all(imgs.map(i => i.complete ? 1 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => {
+    setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('printing'), 500); }, 100);
+  });
+}
+async function printOrder(id){
+  const o = getOrder(id);
+  loading(true, 'بنجهز الطباعة…');
+  const r = await orderReq(o);
+  loading(false);
+  const lines = '<table class="t"><thead><tr><th>المنتج</th><th>الكمية المطلوبة</th><th>الوحدة</th>' + (o.status === 'تم الإنتاج' ? '<th>المنتج فعلًا</th>' : '') + '</tr></thead><tbody>' +
+    o.lines.map(l => '<tr><td>' + esc(itemName(l.code)) + '</td><td>' + fmt(l.qty) + '</td><td>' + esc(itemUnit(l.code)) + '</td>' + (o.status === 'تم الإنتاج' ? '<td>' + fmt(l.made) + '</td>' : '') + '</tr>').join('') + '</tbody></table>';
+  doPrint(printHead('إذن صرف خامات — أمر تصنيع ' + o.id, 'التاريخ: ' + esc(o.date) + '<br>الحالة: ' + esc(o.status)) +
+    (o.note ? '<p>ملاحظات: ' + esc(o.note) + '</p>' : '') + lines + '<div class="section-title">الخامات</div>' + r.html +
+    '<div class="sign"><div>أمين المخزن</div><div>مسؤول الإنتاج</div><div>المراجعة</div></div>' + printFoot());
+}
+
+/* ===================== الريسبي ===================== */
+function viewRecipes(){
+  const types = S.data.types;
+  const q = S.recipeSearch.trim();
+  const prods = S.data.items.filter(i => REC[i.code] || i.type === 'منتج نهائي' || i.type === 'منتجات وسيطة')
+    .filter(i => (!S.recipeFilter || i.type === S.recipeFilter) && (!q || i.name.includes(q) || String(i.code) === q))
+    .sort((a,b) => (TYPE_ORDER[b.type]||0) - (TYPE_ORDER[a.type]||0) || a.name.localeCompare(b.name,'ar'));
+  const list = prods.map(i => {
+    const r = REC[i.code];
+    const bad = r && r.rows.some(x => x.c == null);
+    return '<div class="it ' + (S.selRecipe === i.code ? 'active' : '') + '" onclick="S.selRecipe=' + i.code + ';render()">' + esc(i.name) +
+      (bad ? ' <span class="warn-ico">⚠</span>' : '') + '<span class="tp">' + esc(i.type) + ' · ' + (r ? r.rows.length + ' خامة' : '<b style="color:var(--red)">مالوش ريسبي</b>') + '</span></div>';
+  }).join('');
+  return '<div class="toolbar"><h2>الريسبي</h2><span class="grow"></span><button class="btn primary" onclick="newRecipe()">＋ ريسبي لصنف تاني</button></div>' +
+    '<div class="grid2"><div><div class="row" style="margin-bottom:8px"><input type="text" class="grow" id="r-q" placeholder="🔍 بحث" value="' + esc(S.recipeSearch) + '">' +
+    '<select id="r-f"><option value="">كل الأنواع</option>' + ['منتج نهائي','منتجات وسيطة'].map(t => '<option ' + (S.recipeFilter === t ? 'selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
+    '<div class="list">' + (list || '<div class="empty">مفيش نتايج.</div>') + '</div></div>' +
+    '<div id="r-ed">' + (S.selRecipe ? '' : '<div class="card empty">اختار منتج من القايمة علشان تشوف أو تعدل الريسبي بتاعته.</div>') + '</div></div>';
+}
+function afterRecipes(){
+  const q = $('#r-q'), f = $('#r-f');
+  if (q) q.oninput = () => { S.recipeSearch = q.value; clearTimeout(window._rt); window._rt = setTimeout(() => { render(); const n = $('#r-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); };
+  if (f) f.onchange = () => { S.recipeFilter = f.value; render(); };
+  if (S.selRecipe) recipeEditor(S.selRecipe);
+}
+function newRecipe(){
+  const bg = modal('<h3>ريسبي لصنف</h3><p class="muted">اختار الصنف اللي عايز تعمله ريسبي (منتج نهائي أو منتج وسيط). لو الصنف مش موجود ضيفه الأول من شاشة الأصناف.</p>' +
+    '<label class="f">الصنف<input type="text" list="dl-all" id="np"></label><div class="actions"><button class="btn primary" id="ok">فتح</button></div>');
+  bg.querySelector('#ok').onclick = () => {
+    const c = parseCode(bg.querySelector('#np').value);
+    if (!c) return toast('اختار الصنف من الاقتراحات.', 'err');
+    closeModal(); S.selRecipe = c; S.recipeSearch = ''; S.recipeFilter = ''; render();
+  };
+}
+function recipeEditor(code){
+  const box = $('#r-ed'); if (!box) return;
+  const it = IDX[code];
+  const r = REC[code] || { out: 1, rows: [] };
+  box.innerHTML = '<div class="card"><div class="row"><h3 style="margin:0;color:var(--navy)">' + esc(it ? it.name : itemName(code)) + '</h3><span class="tp">' + esc(it ? it.type : '') + ' · كود ' + code + '</span></div>' +
+    '<div class="row" style="margin:12px 0"><label class="f">الريسبي دي بتطلع كام؟<span class="row"><input type="number" id="re-out" step="any" min="0" value="' + r3(r.out) + '" style="width:120px"> <b>' + esc(itemUnit(code)) + '</b></span></label>' +
+    '<span class="grow"></span><span class="muted" style="font-size:13px">الكميات تحت هي اللي بتدخل في الكمية دي.</span></div>' +
+    '<table class="t" id="re-rows"><thead><tr><th>الخامة / المنتج الوسيط</th><th style="width:150px">الكمية</th><th style="width:70px">الوحدة</th><th style="width:50px"></th></tr></thead><tbody></tbody></table>' +
+    '<button class="btn sm" style="margin-top:8px" id="re-add">＋ خامة</button>' +
+    '<div class="actions"><button class="btn primary" id="re-save">حفظ الريسبي</button><button class="btn" id="re-calc">🧮 جرّب كمية</button></div>' +
+    '<div id="re-out-box"></div></div>';
+  const tb = box.querySelector('#re-rows tbody');
+  function addRow(x){
+    const tr = document.createElement('tr');
+    const unm = x.c == null && x.un;
+    if (unm) tr.className = 'bad';
+    tr.innerHTML = '<td>' + (unm ? '<div class="tp" style="color:var(--red)">الاسم القديم «' + esc(x.un) + '» مش مربوط — اختار الصنف الصح:</div>' : '') +
+      '<input type="text" list="dl-all" class="rc" style="width:100%" value="' + (x.c ? esc(optLabel(IDX[x.c] || {name: itemName(x.c), code: x.c})) : '') + '" placeholder="اكتب الاسم واختار"></td>' +
+      '<td><input type="number" class="rq" step="any" min="0" style="width:100%" value="' + (x.q === '' ? '' : x.q) + '"></td><td class="ru">' + esc(x.c ? itemUnit(x.c) : '') + '</td><td><button class="btn sm danger">✕</button></td>';
+    tr.dataset.un = x.un || '';
+    tr.querySelector('button').onclick = () => tr.remove();
+    const rc = tr.querySelector('.rc'), rq = tr.querySelector('.rq');
+    rc.oninput = () => { const c = parseCode(rc.value); tr.querySelector('.ru').textContent = c ? itemUnit(c) : ''; rc.style.borderColor = rc.value && !c ? 'var(--red)' : ''; };
+    rq.oninput = () => { const v = toNum(rq.value); rq.title = v > 0 && v < 0.0001 ? 'الكمية صغيرة جدًا — اتأكد من الوحدة' : ''; rq.style.borderColor = v > 0 && v < 0.0001 ? 'var(--amber)' : ''; };
+    rq.oninput();
+    tb.appendChild(tr);
+  }
+  r.rows.forEach(addRow);
+  if (!r.rows.length) addRow({ c: null, q: '' });
+  box.querySelector('#re-add').onclick = () => { addRow({ c: null, q: '' }); tb.lastChild.querySelector('input').focus(); };
+  box.querySelector('#re-calc').onclick = () => {
+    if (!REC[code]) return toast('احفظ الريسبي الأول.', 'err');
+    const q = toNum(prompt('عايز تحسب خامات كام ' + itemUnit(code) + '؟', r3(REC[code].out)));
+    if (!(q > 0)) return;
+    const ex = explode([{ code, qty: q }]);
+    box.querySelector('#re-out-box').innerHTML = '<div class="section-title">خامات ' + r3(q) + ' ' + esc(itemUnit(code)) + ' من ' + esc(itemName(code)) + '</div>' + warnBox(ex) + reqTable(issueRowsFrom(ex));
+  };
+  box.querySelector('#re-save').onclick = async () => {
+    const out = toNum(box.querySelector('#re-out').value);
+    if (!(out > 0)) return toast('اكتب كمية الناتج أكبر من صفر.', 'err');
+    const rows = [];
+    for (const tr of tb.querySelectorAll('tr')) {
+      const v = tr.querySelector('.rc').value.trim(), q = toNum(tr.querySelector('.rq').value);
+      if (!v && !(q > 0)) continue;
+      const c = parseCode(v);
+      if (!c) return toast('في سطر الخامة فيه مش موجودة في القايمة. اختارها من الاقتراحات.', 'err');
+      if (!(q > 0)) return toast('اكتب كمية أكبر من صفر لـ «' + itemName(c) + '».', 'err');
+      rows.push({ c, q });
+    }
+    if (!rows.length) return toast('ضيف خامة واحدة على الأقل.', 'err');
+    loading(true, 'جاري حفظ الريسبي…');
+    try { await run('api_saveRecipe', code, out, rows, S.user); toast('تم حفظ الريسبي ✔', 'ok'); await load(true); }
+    catch (e) { toast(e.message, 'err'); } finally { loading(false); }
+  };
+}
+function openUnmatched(){
+  const un = unmatchedNames();
+  const names = Object.keys(un);
+  const bg = modal('<h3>أسامي في الريسبي مش مربوطة</h3><p class="muted">دي أسامي كانت في الريسبي القديمة ومش لاقيين لها صنف بنفس الاسم بالظبط. اختار لكل واحد الصنف الصح، وهيتربط في كل الريسبيهات مرة واحدة. لو الصنف مش موجود خالص ضيفه الأول من شاشة الأصناف.</p>' +
+    names.map((n, i) => '<label class="f" style="margin-bottom:12px">«' + esc(n) + '» <span class="tp">(في ' + un[n] + ' ريسبي)</span><span class="row"><input type="text" list="dl-all" class="grow" data-i="' + i + '"><button class="btn primary sm" data-b="' + i + '">ربط</button></span></label>').join('') +
+    '<div class="actions"><button class="btn" onclick="closeModal()">إغلاق</button></div>');
+  bg.querySelectorAll('button[data-b]').forEach(b => b.onclick = async () => {
+    const i = +b.dataset.b, c = parseCode(bg.querySelector('input[data-i="' + i + '"]').value);
+    if (!c) return toast('اختار الصنف من الاقتراحات.', 'err');
+    loading(true, 'جاري الربط…');
+    try { const n = await run('api_linkUnmatched', names[i], c); toast('اتربط في ' + n + ' سطر ✔', 'ok'); closeModal(); await load(true); if (Object.keys(unmatchedNames()).length) openUnmatched(); }
+    catch (e) { toast(e.message, 'err'); } finally { loading(false); }
+  });
+}
+
+/* ===================== الأصناف ===================== */
+function viewItems(){
+  const q = S.itemsSearch.trim();
+  const used = {};
+  S.data.bom.forEach(b => { if (b.c != null) used[b.c] = (used[b.c] || 0) + 1; });
+  const list = S.data.items.filter(i => (!S.itemsType || i.type === S.itemsType) && (!q || i.name.includes(q) || String(i.code) === q))
+    .sort((a,b) => a.code - b.code);
+  return '<div class="toolbar"><h2>الأصناف</h2><span class="muted">' + S.data.items.length + ' صنف</span><span class="grow"></span>' +
+    '<input type="text" id="i-q" placeholder="🔍 بحث بالاسم أو الكود" value="' + esc(S.itemsSearch) + '" style="width:240px">' +
+    '<select id="i-t" onchange="S.itemsType=this.value;render()"><option value="">كل الأنواع</option>' + S.data.types.map(t => '<option ' + (S.itemsType === t ? 'selected' : '') + '>' + t + '</option>').join('') + '</select>' +
+    '<button class="btn primary" onclick="editItem()">＋ صنف جديد</button></div>' +
+    '<div class="tbl-wrap"><table class="t"><thead><tr><th>الكود</th><th>الاسم</th><th>النوع</th><th>الوحدة</th><th>يظهر</th><th>الريسبي</th><th>داخل في</th></tr></thead><tbody>' +
+    list.map(i => '<tr class="click" onclick="editItem(' + i.code + ')"><td>' + i.code + '</td><td>' + esc(i.name) + '</td><td class="tp">' + esc(i.type) + '</td><td>' + esc(i.unit) + '</td><td>' + (i.show ? '✔' : '—') + '</td><td>' + (REC[i.code] ? REC[i.code].rows.length + ' خامة' : '—') + '</td><td class="tp">' + (used[i.code] ? used[i.code] + ' ريسبي' : '—') + '</td></tr>').join('') +
+    '</tbody></table></div>';
+}
+document.addEventListener('input', e => {
+  if (e.target.id === 'i-q') { S.itemsSearch = e.target.value; clearTimeout(window._it); window._it = setTimeout(() => { render(); const n = $('#i-q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 300); }
+});
+function editItem(code){
+  const it = code ? IDX[code] : { code: null, name: '', type: 'خامات', unit: 'كيلو', show: false };
+  const bg = modal('<h3>' + (code ? 'تعديل صنف ' + code : 'صنف جديد') + '</h3>' +
+    '<div class="form-grid"><label class="f full">اسم الصنف<input type="text" id="it-n" value="' + esc(it.name) + '"></label>' +
+    '<label class="f">النوع<select id="it-t">' + S.data.types.map(t => '<option ' + (it.type === t ? 'selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
+    '<label class="f">وحدة القياس<input type="text" id="it-u" list="dl-units" value="' + esc(it.unit) + '"></label>' +
+    '<label class="row full" style="gap:8px"><input type="checkbox" id="it-s" ' + (it.show ? 'checked' : '') + '> يظهر</label></div>' +
+    (code ? '<p class="tp">تغيير الاسم آمن: الريسبي متربطة بالكود مش بالاسم.</p>' : '<p class="tp">الكود بيتعمل لوحده.</p>') +
+    '<div class="actions"><button class="btn primary" id="ok">حفظ</button><button class="btn" onclick="closeModal()">إلغاء</button>' +
+    (code ? '<button class="btn" onclick="closeModal();S.selRecipe=' + code + ';S.view=\'recipes\';document.querySelectorAll(\'#nav button\').forEach(b=>b.classList.toggle(\'active\',b.dataset.v===\'recipes\'));render()">الريسبي بتاعته</button>' : '') + '</div>');
+  bg.querySelector('#ok').onclick = async () => {
+    const item = { code: it.code, name: bg.querySelector('#it-n').value, type: bg.querySelector('#it-t').value, unit: bg.querySelector('#it-u').value, show: bg.querySelector('#it-s').checked };
+    if (!item.name.trim()) return toast('اكتب اسم الصنف.', 'err');
+    if (!item.unit.trim()) return toast('اكتب وحدة القياس.', 'err');
+    loading(true, 'جاري الحفظ…');
+    try { const r = await run('api_saveItem', item, S.user); closeModal(); toast('تم حفظ «' + r.name + '» (كود ' + r.code + ')', 'ok'); await load(true); }
+    catch (e) { toast(e.message, 'err'); } finally { loading(false); }
+  };
+}
+
+/* ===================== التقارير ===================== */
+function viewReports(){
+  const d = new Date(); const from = new Date(d.getFullYear(), d.getMonth(), 1);
+  const f = S.repFrom || (from.getFullYear() + '-' + String(from.getMonth()+1).padStart(2,'0') + '-01');
+  const t = S.repTo || todayStr();
+  return '<div class="toolbar"><h2>التقارير</h2></div><div class="card"><div class="row">' +
+    '<label class="f">التقرير<select id="rp-k">' +
+      [['mat','تجميع الخامات لفترة'],['prod','احتياج كل منتج'],['made','ملخص الإنتاج (المطلوب والمنتج)']].map(x => '<option value="' + x[0] + '" ' + (S.repKind === x[0] ? 'selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label>' +
+    '<label class="f">من<input type="date" id="rp-f" value="' + f + '"></label><label class="f">إلى<input type="date" id="rp-t" value="' + t + '"></label>' +
+    '<label class="f">الأوامر<select id="rp-s"><option value="">كل الأوامر (ما عدا الملغي)</option><option>جديد</option><option>تم الصرف</option><option>تم الإنتاج</option></select></label>' +
+    '<span class="grow"></span><button class="btn primary" onclick="runReport()">عرض</button><button class="btn" onclick="printReport()">🖨 طباعة</button></div></div>' +
+    '<div id="rp-out" style="margin-top:14px">' + (S.repHtml || '<div class="card empty">اختار التقرير والفترة واضغط «عرض».</div>') + '</div>';
+}
+async function runReport(){
+  S.repKind = $('#rp-k').value; S.repFrom = $('#rp-f').value; S.repTo = $('#rp-t').value;
+  const st = $('#rp-s').value;
+  const os = S.data.orders.filter(o => o.status !== 'ملغي' && (!st || o.status === st) && o.date >= S.repFrom && o.date <= S.repTo);
+  S.repTitle = $('#rp-k').selectedOptions[0].textContent;
+  S.repMeta = 'من ' + S.repFrom + ' إلى ' + S.repTo + '<br>عدد الأوامر: ' + os.length;
+  if (!os.length) { S.repHtml = '<div class="card empty">مفيش أوامر في الفترة دي.</div>'; return render(); }
+  let html = '';
+  if (S.repKind === 'made') {
+    const agg = {};
+    os.forEach(o => o.lines.forEach(l => { const a = agg[l.code] = agg[l.code] || { req: 0, made: 0, hasMade: false }; a.req += l.qty; if (l.made != null) { a.made += l.made; a.hasMade = true; } }));
+    html = '<div class="tbl-wrap" style="max-height:none"><table class="t"><thead><tr><th>المنتج</th><th>الوحدة</th><th>المطلوب</th><th>المنتج فعلًا</th><th>الفرق</th></tr></thead><tbody>' +
+      Object.keys(agg).sort((a,b) => itemName(a).localeCompare(itemName(b),'ar')).map(c => { const a = agg[c]; const df = a.hasMade ? r3(a.made - a.req) : null;
+        return '<tr><td>' + esc(itemName(+c)) + '</td><td>' + esc(itemUnit(+c)) + '</td><td>' + fmt(a.req) + '</td><td>' + (a.hasMade ? fmt(a.made) : '—') + '</td><td>' + (df == null ? '—' : fmt(df)) + '</td></tr>'; }).join('') +
+      '</tbody></table></div><p class="tp">«المنتج فعلًا» بيتحسب من الأوامر اللي اتسجل إنتاجها بس.</p>';
+  } else if (S.repKind === 'prod') {
+    const byProd = {};
+    os.forEach(o => o.lines.forEach(l => byProd[l.code] = (byProd[l.code] || 0) + l.qty));
+    html = Object.keys(byProd).sort((a,b) => itemName(a).localeCompare(itemName(b),'ar')).map(c => {
+      const ex = explode([{ code: +c, qty: byProd[c] }]);
+      return '<div class="section-title">' + esc(itemName(+c)) + ' — ' + fmt(byProd[c]) + ' ' + esc(itemUnit(+c)) + '</div>' + warnBox(ex) + reqTable(issueRowsFrom(ex));
+    }).join('') + '<p class="tp">الاحتياج محسوب من الريسبي الحالية.</p>';
+  } else {
+    loading(true, 'بنجمع البيانات…');
+    let issues = {};
+    const issued = os.filter(o => o.status !== 'جديد').map(o => o.id);
+    try { if (issued.length) issues = await run('api_getIssues', issued); } catch (e) { toast(e.message, 'err'); }
+    loading(false);
+    const agg = {};
+    let anyActual = false, warn = { missing: [], noRecipe: [] };
+    function add(code, kind, calc, actual){ const k = code + '|' + kind; const a = agg[k] = agg[k] || { code, kind, calc: 0, actual: 0 }; a.calc += calc; a.actual += actual; }
+    os.forEach(o => {
+      if (issues[o.id]) { anyActual = true; issues[o.id].forEach(r => add(r.code, r.kind, r.calc, r.actual)); }
+      else { const ex = explode(o.lines); warn.missing.push(...ex.missing); warn.noRecipe.push(...ex.noRecipe); issueRowsFrom(ex).forEach(r => add(r.code, r.kind, r.calc, r.calc)); }
+    });
+    warn.missing = [...new Set(warn.missing)]; warn.noRecipe = [...new Set(warn.noRecipe)];
+    html = warnBox(warn) + reqTable(Object.values(agg), { actual: anyActual }) +
+      '<p class="tp">الأوامر اللي اتصرفت بتتحسب من الصرف المحفوظ. الأوامر الجديدة بتتحسب من الريسبي الحالية، والمصروف فيها = المطلوب.</p>';
+  }
+  S.repHtml = html;
+  render();
+}
+function printReport(){
+  if (!S.repHtml) return toast('اعرض التقرير الأول.', 'err');
+  doPrint(printHead(S.repTitle, S.repMeta) + S.repHtml + printFoot());
+}
+
+/* ===================== الإعدادات ===================== */
+function viewSettings(){
+  const d = S.data;
+  return '<div class="toolbar"><h2>الإعدادات</h2></div><div class="card" style="max-width:640px">' +
+    '<div class="form-grid"><label class="f full">اسم المصنع (بيظهر في الهيدر والطباعة)<input type="text" id="st-f" value="' + esc(d.factory) + '"></label>' +
+    '<label class="f">اسمك على الجهاز ده<input type="text" id="st-u" value="' + esc(S.user) + '"></label>' +
+    '<label class="f">رقم سري جديد للتطبيق (فاضي = من غير رقم)<input type="password" id="st-p" placeholder="' + (d.hasPin ? 'في رقم سري متسجل' : 'مفيش رقم سري') + '"></label>' +
+    '</div>' +
+    '<div class="actions"><button class="btn primary" onclick="saveSettings()">حفظ</button></div></div>' +
+    '<p class="tp" style="margin-top:14px">البيانات محفوظة في جوجل شيت في التابات اللي بتبدأ بـ «م_». التابات القديمة بتاعة AppSheet ما اتلمستش.</p>';
+}
+async function saveSettings(){
+  const s = { factory: $('#st-f').value };
+  const u = $('#st-u').value.trim();
+  if (!u) return toast('اكتب اسمك.', 'err');
+  S.user = u; localStorage.setItem('mfg_user', u);
+  const p = $('#st-p').value.trim();
+  if (p) { if (!confirm('هتغيّر الرقم السري. كل الأجهزة التانية هتحتاج الرقم الجديد. تكمل؟')) return; s.newPin = p; }
+  loading(true, 'جاري الحفظ…');
+  try {
+    await run('api_saveSettings', s);
+    if (p) { S.pin = p; localStorage.setItem('mfg_pin', p); }
+    toast('تم الحفظ ✔', 'ok'); await load(true);
+  } catch (e) { toast(e.message, 'err'); } finally { loading(false); }
+}
+
+/* ===================== البداية ===================== */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+load().then(() => { if (S.data && !S.user) askName(); });
+</script>
+</body>
+</html>
