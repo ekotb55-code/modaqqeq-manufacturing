@@ -35,7 +35,7 @@ function doGet() {
 }
 
 /** مدخل الطلبات اللي جاية من التطبيق على GitHub */
-var API_FNS = ['api_load', 'api_saveItem', 'api_saveRecipe', 'api_linkUnmatched', 'api_saveOrder',
+var API_FNS = ['api_load', 'api_saveItem', 'api_saveRecipe', 'api_linkUnmatched', 'api_saveOrder', 'mfg_config', 'mfg_saveConfig', 'mfg_setPin', 'mfg_hasPin', 'mfg_state', 'mfg_savePlan', 'mfg_deletePlan', 'mfg_step',
   'api_issueOrder', 'api_produceOrder', 'api_cancelOrder', 'api_getIssues', 'api_saveSettings'];
 
 function doPost(e) {
@@ -482,5 +482,313 @@ function api_saveSettings(pin, s) {
     }
     if (s.newPin != null) setSetting_('الرقم_السري', clean_(s.newPin));
     return true;
+  });
+}
+
+/* =====================================================================
+ * الربط بسيستم نيش مدقق (POS) — خطط الإنتاج ومراحلها
+ * الشاشة مش بتكلّم السيستم مباشرة؛ السكربت ده بيكلّمه بالنيابة عنها.
+ * ===================================================================== */
+
+var SH_PLANS = 'م_خطط_الإنتاج';
+var PLAN_HEAD = ['رقم_الخطة', 'التاريخ', 'الحالة', 'البيانات', 'آخر_تعديل', 'عدله'];
+var WH_KEYS = { raw: 'WH_RAW', hall: 'WH_HALL', inter: 'WH_INTER', fin: 'WH_FINAL' };
+
+function props_() { return PropertiesService.getScriptProperties(); }
+
+/** أي حاجة فيها ربط بالسيستم لازم يكون للتطبيق رقم سري */
+function checkMfgPin_(pin) {
+  if (!clean_(settingsMap_()['الرقم_السري'])) throw new Error('لازم تحط رقم سري للتصنيع الأول من «إعدادات التصنيع».');
+  checkPin_(pin);
+}
+
+function posCfg_() {
+  var p = props_().getProperties();
+  var wh = {};
+  Object.keys(WH_KEYS).forEach(function (k) { wh[k] = p[WH_KEYS[k]] || ''; });
+  return { url: (p.POS_URL || 'https://niche.mudaqqeq.com').replace(/\/+$/, ''), user: p.POS_USER || '', pass: p.POS_PASS || '', wh: wh };
+}
+
+/** رسايل السيستم بالعربي بس: بنشيل أي كلام إنجليزي بين قوسين */
+function posMsg_(m) {
+  m = String(m || '').replace(/\s*\([A-Za-z0-9_.\-\s]+\)/g, '').trim();
+  if (!/[\u0600-\u06FF]/.test(m)) m = 'السيستم رفض العملية.';
+  return m;
+}
+
+function posToken_(force) {
+  var cache = CacheService.getScriptCache();
+  if (!force) { var t = cache.get('POS_TOKEN'); if (t) return t; }
+  var cfg = posCfg_();
+  if (!cfg.user || !cfg.pass) throw new Error('الربط بسيستم نيش مش متظبط. ادخل مستخدم «شاشة المصنع» من إعدادات التصنيع.');
+  var r = UrlFetchApp.fetch(cfg.url + '/api/auth/login', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ username: cfg.user, password: cfg.pass })
+  });
+  var j = {};
+  try { j = JSON.parse(r.getContentText()); } catch (e) { throw new Error('سيستم نيش مش بيرد دلوقتي. جرّب تاني بعد شوية.'); }
+  if (r.getResponseCode() === 429) throw new Error('محاولات دخول كتير على السيستم. استنى شوية وجرّب تاني.');
+  if (!j.success || !j.token) throw new Error('السيستم رفض دخول مستخدم «شاشة المصنع»: ' + posMsg_(j.error));
+  cache.put('POS_TOKEN', j.token, 6 * 3600);
+  return j.token;
+}
+
+function pos_(method, path, body) {
+  var cfg = posCfg_();
+  for (var attempt = 0; attempt < 2; attempt++) {
+    var opt = { method: method, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + posToken_(attempt > 0) } };
+    if (body) { opt.contentType = 'application/json'; opt.payload = JSON.stringify(body); }
+    var r = UrlFetchApp.fetch(cfg.url + path, opt);
+    var code = r.getResponseCode();
+    if (code === 401 && attempt === 0) continue;
+    if (code === 429) throw new Error('السيستم مشغول دلوقتي. استنى دقيقة وجرّب تاني.');
+    var j;
+    try { j = JSON.parse(r.getContentText()); } catch (e) { throw new Error('سيستم نيش مش بيرد صح. جرّب تاني بعد شوية.'); }
+    if (!j.success) {
+      var msg = posMsg_(j.error);
+      if (j.insufficientItems && j.insufficientItems.length) {
+        msg += ' — ' + j.insufficientItems.map(function (x) { return (x.itemName || x.name || '') + ' (المتاح ' + (x.available != null ? x.available : x.availableQuantity) + ')'; }).join('، ');
+      }
+      throw new Error(msg);
+    }
+    return j;
+  }
+  throw new Error('السيستم رفض الدخول. راجع بيانات مستخدم «شاشة المصنع».');
+}
+
+/* ---------- الإعدادات ---------- */
+
+/** أول رقم سري (أو تغييره بالرقم القديم) */
+function mfg_hasPin() { return !!clean_(settingsMap_()['الرقم_السري']); }
+
+function mfg_setPin(pin, newPin) {
+  checkPin_(pin);
+  newPin = clean_(newPin);
+  if (newPin.length < 4) throw new Error('الرقم السري لازم يكون 4 أرقام أو أكتر.');
+  return withLock_(function () { setSetting_('الرقم_السري', newPin); return true; });
+}
+
+function mfg_config(pin) {
+  checkMfgPin_(pin);
+  var cfg = posCfg_();
+  var out = { url: cfg.url, user: cfg.user, hasPass: !!cfg.pass, wh: cfg.wh, warehouses: [], error: '' };
+  if (cfg.user && cfg.pass) {
+    try {
+      out.warehouses = (pos_('get', '/api/warehouses').warehouses || []).map(function (w) { return { id: w.id, name: w.name }; });
+    } catch (e) { out.error = e.message; }
+  }
+  return out;
+}
+
+function mfg_saveConfig(pin, c) {
+  checkMfgPin_(pin);
+  var p = props_();
+  if (c.user != null) p.setProperty('POS_USER', clean_(c.user));
+  if (c.pass) p.setProperty('POS_PASS', String(c.pass));
+  if (c.wh) Object.keys(WH_KEYS).forEach(function (k) { if (c.wh[k] != null) p.setProperty(WH_KEYS[k], String(c.wh[k])); });
+  CacheService.getScriptCache().remove('POS_TOKEN');
+  return mfg_config(pin);
+}
+
+function requireWh_() {
+  var wh = posCfg_().wh;
+  var miss = [['raw', 'مخزن الخامات'], ['hall', 'صالة الإنتاج'], ['inter', 'مخزن المنتجات الوسيطة'], ['fin', 'مخزن المنتجات النهائية']]
+    .filter(function (x) { return !wh[x[0]]; }).map(function (x) { return x[1]; });
+  if (miss.length) throw new Error('اختار المخازن الأول من إعدادات التصنيع: ' + miss.join('، '));
+  return wh;
+}
+
+/* ---------- الحالة: التعريفات والأصناف والأرصدة والخطط ---------- */
+
+function mfg_state(pin) {
+  checkMfgPin_(pin);
+  var wh = requireWh_();
+  var defsRaw = pos_('get', '/api/manufacturing/definitions').definitions || [];
+  var defs = defsRaw.filter(function (d) { return d.active !== false; }).map(function (d) {
+    return { id: d.id, p: d.productItemId, y: Number(d.yieldQty) || 1, w: Number(d.wastePercent) || 0,
+      c: (d.components || []).map(function (x) { return [x.itemId, Number(x.quantity) || 0]; }) };
+  });
+  var ids = {};
+  defs.forEach(function (d) { ids[d.p] = 1; d.c.forEach(function (x) { ids[x[0]] = 1; }); });
+  var items = (pos_('get', '/api/items').items || []).filter(function (i) { return ids[i.id]; })
+    .map(function (i) { return { id: i.id, n: clean_(i.name), u: i.unit || '' }; });
+  var idList = Object.keys(ids);
+  var stock = {};
+  idList.forEach(function (id) { stock[id] = { raw: 0, hall: 0, inter: 0, fin: 0 }; });
+  // دفعات صغيرة علشان طول الرابط
+  for (var i = 0; i < idList.length; i += 60) {
+    var part = idList.slice(i, i + 60).join(',');
+    var a = pos_('get', '/api/warehouse-transfers/stocks?fromWarehouseId=' + encodeURIComponent(wh.raw) + '&toWarehouseId=' + encodeURIComponent(wh.hall) + '&itemIds=' + encodeURIComponent(part)).stocks || {};
+    var b = pos_('get', '/api/warehouse-transfers/stocks?fromWarehouseId=' + encodeURIComponent(wh.inter) + '&toWarehouseId=' + encodeURIComponent(wh.fin) + '&itemIds=' + encodeURIComponent(part)).stocks || {};
+    Object.keys(a).forEach(function (id) { if (stock[id]) { stock[id].raw = Number(a[id].fromStock) || 0; stock[id].hall = Number(a[id].toStock) || 0; } });
+    Object.keys(b).forEach(function (id) { if (stock[id]) { stock[id].inter = Number(b[id].fromStock) || 0; stock[id].fin = Number(b[id].toStock) || 0; } });
+  }
+  return { defs: defs, items: items, stock: stock, plans: plansList_(), time: now_() };
+}
+
+/* ---------- الخطط ---------- */
+
+function plansSheet_() {
+  var ss = ss_();
+  var sh = ss.getSheetByName(SH_PLANS);
+  if (!sh) {
+    sh = ss.insertSheet(SH_PLANS);
+    sh.getRange(1, 1, 1, PLAN_HEAD.length).setValues([PLAN_HEAD]).setFontWeight('bold').setBackground('#1e3a8a').setFontColor('#ffffff');
+    sh.setFrozenRows(1); sh.setRightToLeft(true);
+    sh.getRange('A:B').setNumberFormat('@'); sh.getRange('E:E').setNumberFormat('@');
+  }
+  return sh;
+}
+
+function plansList_() {
+  var sh = plansSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, PLAN_HEAD.length).getValues()
+    .filter(function (r) { return clean_(r[0]); })
+    .map(function (r) { var p = JSON.parse(r[3] || '{}'); p.id = clean_(r[0]); p.date = clean_(r[1]); p.status = clean_(r[2]); p.ver = clean_(r[4]); p.editedBy = clean_(r[5]); return p; })
+    .sort(function (a, b) { return (b.date + b.id).localeCompare(a.date + a.id); })
+    .slice(0, 40);
+}
+
+function findPlan_(id) {
+  var sh = plansSheet_();
+  var last = sh.getLastRow();
+  if (last < 2) return null;
+  var ids = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) if (clean_(ids[i][0]) === id) {
+    var r = sh.getRange(i + 2, 1, 1, PLAN_HEAD.length).getValues()[0];
+    var p = JSON.parse(r[3] || '{}'); p.id = id; p.date = clean_(r[1]); p.status = clean_(r[2]); p.ver = clean_(r[4]);
+    return { row: i + 2, plan: p };
+  }
+  return null;
+}
+
+function writePlan_(row, p, user) {
+  var t = now_();
+  var data = {}; Object.keys(p).forEach(function (k) { if (['id', 'date', 'status', 'ver', 'editedBy'].indexOf(k) < 0) data[k] = p[k]; });
+  plansSheet_().getRange(row, 1, 1, PLAN_HEAD.length).setValues([[p.id, p.date, p.status, JSON.stringify(data), t, clean_(user)]]);
+  p.ver = t;
+  return p;
+}
+
+/** حفظ مسودة الخطة أو اعتمادها (الاعتماد بيثبّت الحسبة اللي هنشتغل بيها) */
+function mfg_savePlan(pin, plan, approve, user) {
+  checkMfgPin_(pin);
+  if (!plan.date) throw new Error('اختار تاريخ الخطة.');
+  var lines = (plan.lines || []).filter(function (l) { return l.itemId && Number(l.qty) > 0; });
+  if (!lines.length) throw new Error('اكتب كمية لمنتج واحد على الأقل.');
+  if (approve && !plan.calc) throw new Error('الحسبة ناقصة. حدّث الصفحة وجرّب تاني.');
+  return withLock_(function () {
+    var sh = plansSheet_();
+    var p, row;
+    if (plan.id) {
+      var f = findPlan_(clean_(plan.id));
+      if (!f) throw new Error('الخطة دي مش موجودة.');
+      if (f.plan.ver !== clean_(plan.ver)) throw new Error('الخطة اتعدلت من جهاز تاني. اضغط «تحديث» وراجعها.');
+      if (f.plan.status !== 'مسودة') throw new Error('الخطة اتعتمدت خلاص، مينفعش تتعدل.');
+      p = f.plan; row = f.row;
+    } else {
+      var n = Number(props_().getProperty('LAST_PLAN') || 0) + 1;
+      props_().setProperty('LAST_PLAN', String(n));
+      p = { id: 'خ' + n, by: clean_(user), created: now_(), steps: {} };
+      sh.appendRow([p.id, '', '', '', '', '']);
+      row = sh.getLastRow();
+    }
+    p.date = plan.date; p.note = clean_(plan.note); p.lines = lines;
+    p.status = approve ? 'معتمدة' : 'مسودة';
+    if (approve) { p.calc = plan.calc; p.approvedBy = clean_(user); p.approvedAt = now_(); }
+    return writePlan_(row, p, user);
+  });
+}
+
+function mfg_deletePlan(pin, id, user) {
+  checkMfgPin_(pin);
+  return withLock_(function () {
+    var f = findPlan_(clean_(id));
+    if (!f) throw new Error('الخطة دي مش موجودة.');
+    if (f.plan.status !== 'مسودة') throw new Error('الخطة اتعتمدت، مينفعش تتمسح.');
+    plansSheet_().deleteRow(f.row);
+    return true;
+  });
+}
+
+/* ---------- المراحل ---------- */
+
+var STEPS = ['issue1', 'recv1', 'make1', 'issue2', 'recv2', 'make2', 'close'];
+
+function transfer_(wh, from, to, lines, key, note) {
+  lines = lines.filter(function (l) { return Number(l.qty) > 0; })
+    .map(function (l) { return { itemId: l.itemId, quantity: Math.round(Number(l.qty) * 1e6) / 1e6 }; });
+  if (!lines.length) return null;
+  var r = pos_('post', '/api/warehouse-transfers', { fromWarehouseId: wh[from], toWarehouseId: wh[to], lines: lines, notes: note, idempotencyKey: key });
+  var o = r.order || {};
+  return o.dispatchNumber || o.number || o.id || 'تم';
+}
+
+function mfg_step(pin, id, step, data, ver, user) {
+  checkMfgPin_(pin);
+  data = data || {};
+  var wh = requireWh_();
+  return withLock_(function () {
+    var f = findPlan_(clean_(id));
+    if (!f) throw new Error('الخطة دي مش موجودة.');
+    var p = f.plan;
+    if (p.status === 'مسودة') throw new Error('اعتمد الخطة الأول.');
+    if (p.status === 'مقفولة') throw new Error('الخطة دي اتقفلت خلاص.');
+    if (p.ver !== clean_(ver)) throw new Error('الخطة اتحدثت من جهاز تاني. اضغط «تحديث» وكمّل.');
+    var idx = STEPS.indexOf(step);
+    if (idx < 0) throw new Error('مرحلة مش معروفة.');
+    p.steps = p.steps || {};
+    if (p.steps[step] && p.steps[step].done) throw new Error('المرحلة دي اتعملت قبل كده.');
+    for (var i = 0; i < idx; i++) if (!(p.steps[STEPS[i]] && p.steps[STEPS[i]].done)) throw new Error('لازم المراحل اللي قبلها تخلص الأول.');
+    var s = p.steps[step] = p.steps[step] || {};
+    var c = p.calc;
+    var tag = 'خطة إنتاج ' + p.id + ' (' + p.date + ')';
+    try {
+      if (step === 'issue1') {
+        s.rawNo = s.rawNo || transfer_(wh, 'raw', 'hall', c.s1 || [], p.id + '-issue1-raw', 'صرف خامات المنتجات الوسيطة — ' + tag);
+        s.interNo = s.interNo || transfer_(wh, 'inter', 'hall', (c.inter || []).map(function (x) { return { itemId: x.itemId, qty: x.fromStock }; }), p.id + '-issue1-inter', 'صرف منتجات وسيطة من الرصيد — ' + tag);
+      } else if (step === 'issue2') {
+        s.rawNo = s.rawNo || transfer_(wh, 'raw', 'hall', c.s4 || [], p.id + '-issue2-raw', 'صرف خامات المنتج النهائي — ' + tag);
+      } else if (step === 'make1') {
+        s.orders = s.orders || [];
+        (c.make || []).forEach(function (m, k) {
+          if (s.orders[k]) return; // اتعمل قبل كده (إعادة محاولة)
+          var r = pos_('post', '/api/manufacturing/orders', { definitionId: m.defId, runs: m.runs, rawWarehouseId: wh.hall, productWarehouseId: wh.hall, notes: 'منتج وسيط — ' + tag });
+          s.orders[k] = (r.order && r.order.orderNumber) || 'تم';
+          writePlan_(f.row, p, user); // نحفظ بعد كل أمر علشان لو حصل قطع ما يتكررش
+        });
+      } else if (step === 'make2') {
+        var made = data.made || {};
+        s.orders = s.orders || [];
+        s.made = s.made || {};
+        (c.finals || []).forEach(function (m, k) {
+          if (s.orders[k]) return;
+          var q = made[m.itemId] != null && made[m.itemId] !== '' ? Number(made[m.itemId]) : NaN;
+          if (!(q >= 0)) throw new Error('اكتب الكمية اللي اتنتجت فعلًا لكل المنتجات.');
+          s.made[m.itemId] = q;
+          if (q === 0) { s.orders[k] = 'لم يُنتج'; return; }
+          var r = pos_('post', '/api/manufacturing/orders', { definitionId: m.defId, runs: Math.round(q / m.yield * 1e6) / 1e6, rawWarehouseId: wh.hall, productWarehouseId: wh.fin, notes: 'منتج نهائي — ' + tag });
+          s.orders[k] = (r.order && r.order.orderNumber) || 'تم';
+          writePlan_(f.row, p, user);
+        });
+      } else if (step === 'close') {
+        // اللي فاضل في الصالة: الوسيط يروح مخزن الوسيطة، والخامات اللي اتعدّت ترجع مخزن الخامات
+        var back = data.back || [];   // [{itemId, qty, kind:'inter'|'raw', system}]
+        s.interNo = s.interNo || transfer_(wh, 'hall', 'inter', back.filter(function (x) { return x.kind === 'inter'; }), p.id + '-close-inter', 'باقي منتجات وسيطة من الصالة — ' + tag);
+        s.rawNo = s.rawNo || transfer_(wh, 'hall', 'raw', back.filter(function (x) { return x.kind === 'raw'; }), p.id + '-close-raw', 'مرتجع خامات من الصالة — ' + tag);
+        s.back = back;
+        s.short = back.filter(function (x) { return Number(x.system) - Number(x.qty) > 1e-9; })
+          .map(function (x) { return { itemId: x.itemId, qty: Math.round((Number(x.system) - Number(x.qty)) * 1e6) / 1e6 }; });
+        p.status = 'مقفولة';
+      }
+    } catch (e) {
+      writePlan_(f.row, p, user); // نحفظ اللي خلص قبل الغلط
+      throw e;
+    }
+    s.done = true; s.by = clean_(user); s.at = now_();
+    if (step !== 'close') p.status = 'شغالة';
+    return writePlan_(f.row, p, user);
   });
 }
