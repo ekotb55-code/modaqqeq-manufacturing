@@ -724,7 +724,8 @@ function mfg_deletePlan(pin, id, user) {
 
 /* ---------- المراحل ---------- */
 
-var STEPS = ['issue1', 'recv1', 'make1', 'issue2', 'recv2', 'make2', 'close'];
+// خطوة «الشيف استلم» اتلغت (21/12) — الخطط القديمة اللي فيها recv بتكمّل عادي
+var STEPS = ['issue1', 'make1', 'issue2', 'make2', 'close'];
 
 function transfer_(wh, from, to, lines, key, note) {
   lines = lines.filter(function (l) { return Number(l.qty) > 0; })
@@ -733,6 +734,18 @@ function transfer_(wh, from, to, lines, key, note) {
   var r = pos_('post', '/api/warehouse-transfers', { fromWarehouseId: wh[from], toWarehouseId: wh[to], lines: lines, notes: note, idempotencyKey: key });
   var o = r.order || {};
   return o.dispatchNumber || o.number || o.id || 'تم';
+}
+
+/** ملحق الصرف جاي من الشاشة: نتأكد من شكله وأرقامه */
+function cleanExtra_(e) {
+  e = e || {};
+  var L = function (a) {
+    return (a || []).filter(function (x) { return x && x.itemId && Number(x.qty) > 0; })
+      .map(function (x) { return { itemId: String(x.itemId), qty: Math.round(Number(x.qty) * 1e6) / 1e6 }; });
+  };
+  var inter = (e.inter || []).filter(function (x) { return x && x.defId && Number(x.runs) > 0; })
+    .map(function (x) { return { itemId: String(x.itemId || ''), defId: String(x.defId), runs: Math.round(Number(x.runs) * 1e6) / 1e6, produce: Number(x.produce) || 0 }; });
+  return { raw: L(e.raw), fin: L(e.fin), inter: inter };
 }
 
 function mfg_step(pin, id, step, data, ver, user) {
@@ -772,6 +785,19 @@ function mfg_step(pin, id, step, data, ver, user) {
         var made = data.made || {};
         s.orders = s.orders || [];
         s.made = s.made || {};
+        // ملحق الصرف (لو اللي اتنتج أكتر من المخطط): بيتثبت أول مرة، وإعادة المحاولة بتكمّل نفس الملحق
+        if (!s.extra) s.extra = cleanExtra_(data.extra);
+        var ex = s.extra;
+        s.xRawNo = s.xRawNo || transfer_(wh, 'raw', 'hall', ex.raw, p.id + '-make2-xraw', 'ملحق صرف خامات (فرق الإنتاج) — ' + tag);
+        s.xFinNo = s.xFinNo || transfer_(wh, 'fin', 'hall', ex.fin, p.id + '-make2-xfin', 'ملحق صرف منتجات جاهزة (فرق الإنتاج) — ' + tag);
+        writePlan_(f.row, p, user);
+        s.xOrders = s.xOrders || [];
+        ex.inter.forEach(function (m, k) {
+          if (s.xOrders[k]) return;
+          var r = pos_('post', '/api/manufacturing/orders', { definitionId: m.defId, runs: m.runs, rawWarehouseId: wh.hall, productWarehouseId: wh.hall, notes: 'منتج وسيط زيادة (فرق الإنتاج) — ' + tag });
+          s.xOrders[k] = (r.order && r.order.orderNumber) || 'تم';
+          writePlan_(f.row, p, user);
+        });
         (c.finals || []).forEach(function (m, k) {
           if (s.orders[k]) return;
           var q = made[m.itemId] != null && made[m.itemId] !== '' ? Number(made[m.itemId]) : NaN;
