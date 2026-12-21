@@ -35,7 +35,7 @@ function doGet() {
 }
 
 /** مدخل الطلبات اللي جاية من التطبيق على GitHub */
-var API_FNS = ['api_load', 'api_saveItem', 'api_saveRecipe', 'api_linkUnmatched', 'api_saveOrder', 'mfg_config', 'mfg_saveConfig', 'mfg_setPin', 'mfg_hasPin', 'mfg_state', 'mfg_savePlan', 'mfg_deletePlan', 'mfg_step',
+var API_FNS = ['api_load', 'api_saveItem', 'api_saveRecipe', 'api_linkUnmatched', 'api_saveOrder', 'mfg_config', 'mfg_saveConfig', 'mfg_setPin', 'mfg_hasPin', 'mfg_state', 'mfg_savePlan', 'mfg_deletePlan', 'mfg_step', 'mfg_whoami', 'mfg_staffPins', 'mfg_recv', 'mfg_recvDecide',
   'api_issueOrder', 'api_produceOrder', 'api_cancelOrder', 'api_getIssues', 'api_saveSettings'];
 
 function doPost(e) {
@@ -498,10 +498,41 @@ var WH_KEYS = { raw: 'WH_RAW', hall: 'WH_HALL', inter: 'WH_INTER', fin: 'WH_FINA
 
 function props_() { return PropertiesService.getScriptProperties(); }
 
-/** أي حاجة فيها ربط بالسيستم لازم يكون للتطبيق رقم سري */
-function checkMfgPin_(pin) {
-  if (!clean_(settingsMap_()['الرقم_السري'])) throw new Error('لازم تحط رقم سري للتصنيع الأول من «إعدادات التصنيع».');
-  checkPin_(pin);
+/** الأدوار: الإدارة (الرقم السري الأساسي) • الشيف • أمين المخزن — كل واحد برقمه */
+function roleOf_(pin) {
+  var m = settingsMap_(), p = clean_(pin);
+  var admin = clean_(m['الرقم_السري']);
+  if (!admin) throw new Error('لازم تحط رقم سري للتصنيع الأول من «إعدادات التصنيع».');
+  if (p && p === admin) return 'admin';
+  if (p && p === clean_(m['رقم_الشيف'])) return 'chef';
+  if (p && p === clean_(m['رقم_أمين_المخزن'])) return 'keeper';
+  throw new Error('الرقم السري غلط.');
+}
+function checkRole_(pin, roles) {
+  var r = roleOf_(pin);
+  if (roles.indexOf(r) < 0) throw new Error('الحساب ده مش مسموح له بالعملية دي.');
+  return r;
+}
+/** أي حاجة فيها ربط بالسيستم أو تعديل في الخطط: للإدارة بس */
+function checkMfgPin_(pin) { checkRole_(pin, ['admin']); }
+
+function mfg_whoami(pin) { return roleOf_(pin); }
+
+/** أرقام الشيف وأمين المخزن (الإدارة بس) */
+function mfg_staffPins(pin, chef, keeper) {
+  checkMfgPin_(pin);
+  var m = settingsMap_(), admin = clean_(m['الرقم_السري']);
+  chef = clean_(chef); keeper = clean_(keeper);
+  [[chef, 'الشيف'], [keeper, 'أمين المخزن']].forEach(function (x) {
+    if (x[0] && (x[0].length < 4 || !/^\d+$/.test(x[0]))) throw new Error('رقم ' + x[1] + ' لازم يكون 4 أرقام أو أكتر.');
+    if (x[0] && x[0] === admin) throw new Error('رقم ' + x[1] + ' لازم يبقى مختلف عن رقم الإدارة.');
+  });
+  if (chef && chef === keeper) throw new Error('رقم الشيف ورقم أمين المخزن لازم يبقوا مختلفين.');
+  return withLock_(function () {
+    if (chef) setSetting_('رقم_الشيف', chef);
+    if (keeper) setSetting_('رقم_أمين_المخزن', keeper);
+    return true;
+  });
 }
 
 function posCfg_() {
@@ -573,7 +604,8 @@ function mfg_setPin(pin, newPin) {
 function mfg_config(pin) {
   checkMfgPin_(pin);
   var cfg = posCfg_();
-  var out = { url: cfg.url, user: cfg.user, hasPass: !!cfg.pass, wh: cfg.wh, warehouses: [], error: '' };
+  var sm = settingsMap_();
+  var out = { url: cfg.url, user: cfg.user, hasPass: !!cfg.pass, wh: cfg.wh, warehouses: [], error: '', hasChef: !!clean_(sm['رقم_الشيف']), hasKeeper: !!clean_(sm['رقم_أمين_المخزن']) };
   if (cfg.user && cfg.pass) {
     try {
       out.warehouses = (pos_('get', '/api/warehouses').warehouses || []).map(function (w) { return { id: w.id, name: w.name }; });
@@ -603,7 +635,7 @@ function requireWh_() {
 /* ---------- الحالة: التعريفات والأصناف والأرصدة والخطط ---------- */
 
 function mfg_state(pin) {
-  checkMfgPin_(pin);
+  checkRole_(pin, ['admin', 'chef', 'keeper']);
   var wh = requireWh_();
   var defsRaw = pos_('get', '/api/manufacturing/definitions').definitions || [];
   var defs = defsRaw.filter(function (d) { return d.active !== false; }).map(function (d) {
@@ -745,7 +777,79 @@ function cleanExtra_(e) {
   };
   var inter = (e.inter || []).filter(function (x) { return x && x.defId && Number(x.runs) > 0; })
     .map(function (x) { return { itemId: String(x.itemId || ''), defId: String(x.defId), runs: Math.round(Number(x.runs) * 1e6) / 1e6, produce: Number(x.produce) || 0 }; });
-  return { raw: L(e.raw), fin: L(e.fin), inter: inter };
+  return { raw: L(e.raw), fin: L(e.fin), stk: L(e.stk), inter: inter };
+}
+
+/* ---------- استلام الشيف ---------- */
+var RECV_FROM = { raw: 'مخزن الخامات', inter: 'مخزن المنتجات الوسيطة', fin: 'مخزن المنتجات النهائية' };
+
+/** كل تحويل رايح لصالة الإنتاج بيستنى الشيف يعدّه ويأكد */
+function addRecv_(p, key, label, from, lines, no) {
+  p.recv = p.recv || {};
+  if (p.recv[key] || !no) return;
+  var L = (lines || []).filter(function (l) { return Number(l.qty) > 0; })
+    .map(function (l) { return { itemId: l.itemId, sent: Math.round(Number(l.qty) * 1e6) / 1e6 }; });
+  if (!L.length) return;
+  p.recv[key] = { key: key, label: label, from: from, no: no, lines: L, status: 'مستني الشيف', round: 0, at: now_() };
+}
+
+/** الشيف بيكتب اللي استلمه فعلًا */
+function mfg_recv(pin, id, key, got, user) {
+  checkRole_(pin, ['chef', 'admin']);
+  got = got || {};
+  return withLock_(function () {
+    var f = findPlan_(clean_(id));
+    if (!f) throw new Error('الخطة دي مش موجودة.');
+    var p = f.plan, r = (p.recv || {})[key];
+    if (!r) throw new Error('التحويل ده مش موجود.');
+    if (r.status !== 'مستني الشيف') throw new Error('الاستلام ده اتسجل قبل كده. اضغط «تحديث».');
+    var g = {};
+    r.lines.forEach(function (l) {
+      var v = got[l.itemId];
+      v = v === '' || v == null ? NaN : num_(v);
+      if (!(v >= 0)) throw new Error('اكتب الكمية اللي استلمتها لكل الأصناف.');
+      g[l.itemId] = Math.round(v * 1e6) / 1e6;
+    });
+    r.got = g; r.chefBy = clean_(user); r.chefAt = now_();
+    var diff = r.lines.some(function (l) { return Math.abs(g[l.itemId] - l.sent) > 1e-6; });
+    r.status = diff ? 'مستني أمين المخزن' : 'اتقفل';
+    if (!diff) { r.doneAt = r.chefAt; }
+    return writePlan_(f.row, p, user);
+  });
+}
+
+/** أمين المخزن: يوافق على الفرق (يتعمل تحويل بالفرق) أو يرجّعه للشيف يعدّ تاني */
+function mfg_recvDecide(pin, id, key, accept, note, user) {
+  checkRole_(pin, ['keeper', 'admin']);
+  var wh = requireWh_();
+  return withLock_(function () {
+    var f = findPlan_(clean_(id));
+    if (!f) throw new Error('الخطة دي مش موجودة.');
+    var p = f.plan, r = (p.recv || {})[key];
+    if (!r) throw new Error('التحويل ده مش موجود.');
+    if (r.status !== 'مستني أمين المخزن') throw new Error('الاستلام ده مش مستني موافقة. اضغط «تحديث».');
+    r.keeperBy = clean_(user); r.keeperAt = now_(); r.keeperNote = clean_(note);
+    if (!accept) {
+      r.hist = r.hist || [];
+      r.hist.push({ got: r.got, chefBy: r.chefBy, chefAt: r.chefAt, note: r.keeperNote, by: r.keeperBy, at: r.keeperAt });
+      r.got = null; r.round = (r.round || 0) + 1; r.status = 'مستني الشيف';
+      return writePlan_(f.row, p, user);
+    }
+    var tag = 'فرق استلام الشيف — خطة إنتاج ' + p.id + ' (' + p.date + ') — ' + r.label;
+    var less = [], more = [];
+    r.lines.forEach(function (l) {
+      var d = Math.round((r.got[l.itemId] - l.sent) * 1e6) / 1e6;
+      if (d < 0) less.push({ itemId: l.itemId, qty: -d }); else if (d > 0) more.push({ itemId: l.itemId, qty: d });
+    });
+    var base = p.id + '-recv-' + key + '-' + (r.round || 0);
+    try {
+      r.outNo = r.outNo || transfer_(wh, 'hall', r.from, less, base + '-out', 'ناقص في الاستلام (رجع للمخزن) — ' + tag);
+      writePlan_(f.row, p, user);
+      r.inNo = r.inNo || transfer_(wh, r.from, 'hall', more, base + '-in', 'زيادة في الاستلام — ' + tag);
+    } catch (e) { writePlan_(f.row, p, user); throw e; }
+    r.status = 'اتقفل'; r.doneAt = now_();
+    return writePlan_(f.row, p, user);
+  });
 }
 
 function mfg_step(pin, id, step, data, ver, user) {
@@ -771,8 +875,11 @@ function mfg_step(pin, id, step, data, ver, user) {
       if (step === 'issue1') {
         s.rawNo = s.rawNo || transfer_(wh, 'raw', 'hall', c.s1 || [], p.id + '-issue1-raw', 'صرف خامات المنتجات الوسيطة — ' + tag);
         s.interNo = s.interNo || transfer_(wh, 'inter', 'hall', (c.inter || []).map(function (x) { return { itemId: x.itemId, qty: x.fromStock }; }), p.id + '-issue1-inter', 'صرف منتجات وسيطة من الرصيد — ' + tag);
+        addRecv_(p, 'issue1-raw', 'صرف خامات المنتجات الوسيطة', 'raw', c.s1 || [], s.rawNo);
+        addRecv_(p, 'issue1-inter', 'منتجات وسيطة من الرصيد', 'inter', (c.inter || []).map(function (x) { return { itemId: x.itemId, qty: x.fromStock }; }), s.interNo);
       } else if (step === 'issue2') {
         s.rawNo = s.rawNo || transfer_(wh, 'raw', 'hall', c.s4 || [], p.id + '-issue2-raw', 'صرف خامات المنتج النهائي — ' + tag);
+        addRecv_(p, 'issue2-raw', 'صرف خامات المنتج النهائي', 'raw', c.s4 || [], s.rawNo);
       } else if (step === 'make1') {
         s.orders = s.orders || [];
         (c.make || []).forEach(function (m, k) {
@@ -790,6 +897,10 @@ function mfg_step(pin, id, step, data, ver, user) {
         var ex = s.extra;
         s.xRawNo = s.xRawNo || transfer_(wh, 'raw', 'hall', ex.raw, p.id + '-make2-xraw', 'ملحق صرف خامات (فرق الإنتاج) — ' + tag);
         s.xFinNo = s.xFinNo || transfer_(wh, 'fin', 'hall', ex.fin, p.id + '-make2-xfin', 'ملحق صرف منتجات جاهزة (فرق الإنتاج) — ' + tag);
+        s.xStkNo = s.xStkNo || transfer_(wh, 'inter', 'hall', ex.stk || [], p.id + '-make2-xstk', 'ملحق صرف منتجات وسيطة من المخزن (فرق الإنتاج) — ' + tag);
+        addRecv_(p, 'make2-xraw', 'ملحق صرف خامات', 'raw', ex.raw, s.xRawNo);
+        addRecv_(p, 'make2-xfin', 'ملحق صرف منتجات جاهزة', 'fin', ex.fin, s.xFinNo);
+        addRecv_(p, 'make2-xstk', 'ملحق صرف منتجات وسيطة من المخزن', 'inter', ex.stk || [], s.xStkNo);
         writePlan_(f.row, p, user);
         s.xOrders = s.xOrders || [];
         ex.inter.forEach(function (m, k) {
